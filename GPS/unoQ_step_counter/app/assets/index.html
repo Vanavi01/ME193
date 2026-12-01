@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step logger</title>
+<style>
+  :root {
+    --bg: #f4f4f5; --surface: #ffffff; --fg: #18181b; --muted: #71717a; --grid: #e4e4e7;
+    --x: #d97706; --y: #059669; --z: #7c3aed;
+    --left: #2563eb; --right: #dc2626; --start: #16a34a; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --surface: #18181b; --fg: #f4f4f5; --muted: #a1a1aa; --grid: #27272a;
+      --x: #fbbf24; --y: #34d399; --z: #a78bfa;
+      --left: #3b82f6; --right: #ef4444; --start: #22c55e; --bad: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg);
+               font-family: system-ui, -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ctl { border: none; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 600;
+         color: #fff; cursor: pointer; }
+  .ctl:disabled { opacity: 0.35; cursor: default; }
+  #startBtn { background: var(--start); }
+  #stopBtn { background: var(--muted); }
+  #status { font-size: 14px; font-variant-numeric: tabular-nums; }
+  #status .rec { color: var(--bad); font-weight: 700; }
+  #conn, #warn { font-size: 13px; color: var(--muted); }
+  #conn.bad, #warn { color: var(--bad); font-weight: 600; }
+  .spacer { flex: 1; }
+  .row2 { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--surface); border-radius: 10px; padding: 3px; }
+  .seg button { border: none; background: none; color: var(--fg); font: inherit; font-weight: 600;
+                padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  .seg button.on { background: var(--fg); color: var(--bg); }
+  .seg button:disabled { opacity: 0.35; cursor: default; }
+
+  .charts { flex: 1 1 0; min-height: 220px; display: flex; flex-direction: column; gap: 8px; }
+  .chart { flex: 1; min-height: 0; background: var(--surface); border-radius: 12px;
+           padding: 6px 10px 8px; display: flex; flex-direction: column; }
+  .chart-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .legend span { margin-left: 10px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle;
+              margin-right: 4px; border-radius: 2px; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+
+  .count { height: 24vh; min-height: 150px; display: flex; gap: 8px; }
+  .count[hidden] { display: none; }
+  .count .chart.narrow { flex: 0 0 32%; min-width: 170px; }
+  .chart-head { flex-wrap: wrap; gap: 4px 12px; }
+  body.infer .pads { height: 18vh; }
+  .pads { height: 30vh; min-height: 120px; display: flex; gap: 8px; }
+  .pad { flex: 1; border: none; border-radius: 16px; color: #fff; font: inherit;
+         font-size: 20px; font-weight: 600; display: flex; flex-direction: column;
+         align-items: center; justify-content: center; gap: 4px;
+         user-select: none; -webkit-user-select: none; touch-action: manipulation; cursor: pointer; }
+  .pad .n { font-size: 56px; font-variant-numeric: tabular-nums; }
+  #left { background: var(--left); }
+  #right { background: var(--right); }
+  .flash { filter: brightness(1.5); }
+</style>
+</head>
+<body>
+<header>
+  <span class="seg">
+    <button id="modeRecord" class="on" disabled>Record</button>
+    <button id="modeInfer" disabled>Count</button>
+  </span>
+  <button class="ctl" id="startBtn" disabled>Start</button>
+  <button class="ctl" id="stopBtn" disabled>Stop</button>
+  <span id="status">waiting for board…</span>
+  <span class="spacer"></span>
+  <span id="warn"></span>
+  <span id="conn" class="bad">connecting…</span>
+</header>
+<div class="row2">
+  <span id="sessInfo">sessions: –</span>
+  <span id="modelInfo">model: none</span>
+</div>
+
+<section class="charts">
+  <div class="chart">
+    <div class="chart-head">
+      <span>Acceleration (g)</span>
+      <span class="legend"><span><i style="background:var(--x)"></i>x</span><span><i style="background:var(--y)"></i>y</span><span><i style="background:var(--z)"></i>z</span><span><i style="background:var(--left)"></i>L step</span><span><i style="background:var(--right)"></i>R step</span></span>
+    </div>
+    <canvas id="accCanvas"></canvas>
+  </div>
+  <div class="chart">
+    <div class="chart-head">
+      <span>Angular velocity (°/s)</span>
+      <span class="legend"><span><i style="background:var(--x)"></i>x</span><span><i style="background:var(--y)"></i>y</span><span><i style="background:var(--z)"></i>z</span></span>
+    </div>
+    <canvas id="gyroCanvas"></canvas>
+  </div>
+</section>
+
+<section class="count" id="countPanel" hidden>
+  <div class="chart">
+    <div class="chart-head">
+      <span>Running total: predicted (solid) vs tapped (dashed)</span>
+      <span id="cumText"></span>
+    </div>
+    <canvas id="cumCanvas"></canvas>
+  </div>
+  <div class="chart narrow">
+    <div class="chart-head"><span>Last window (P of 0–4 steps)</span><span id="lastText"></span></div>
+    <canvas id="probCanvas"></canvas>
+  </div>
+</section>
+
+<main class="pads">
+  <button class="pad" id="left"><span>Left · A</span><span class="n" id="nl">0</span></button>
+  <button class="pad" id="right"><span>Right · D</span><span class="n" id="nr">0</span></button>
+</main>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+const WINDOW_MS = 10000;       // visible history
+const DISPLAY_DELAY_MS = 150;  // render slightly behind live so lines don't stutter
+
+const socket = io();
+const $ = (id) => document.getElementById(id);
+const pads = [$("left"), $("right")];
+const nums = [$("nl"), $("nr")];
+
+let samples = [];     // [t, ax, ay, az, gx, gy, gz]
+let stepMarks = [];   // [t, foot]
+let status = null;
+let shown = [0, 0];   // counts shown on the pads (board's counts for this run)
+let sent = 0, echoed = 0;
+let clockOffset = null;
+// Count-mode run history (kept after Stop so you can look at it)
+let runPreds = [];    // {t0, t1, pl[5], pr[5], el, er} per completed window
+let runTaps = [];     // [t, foot] taps during the run
+let runStartT = null; // MCU time the run started  // MCU ms minus performance.now()
+
+// ---- controls -----------------------------------------------------------
+$("startBtn").addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  socket.emit("control", { action: "start" });
+});
+$("stopBtn").addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  socket.emit("control", { action: "stop" });
+});
+
+$("modeRecord").addEventListener("click", (e) => { e.currentTarget.blur(); socket.emit("control", { action: "set_mode", mode: "record" }); });
+$("modeInfer").addEventListener("click", (e) => { e.currentTarget.blur(); socket.emit("control", { action: "set_mode", mode: "infer" }); });
+let noticeTimer = null;
+function showNotice(text) {
+  $("warn").textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { $("warn").textContent = ""; noticeTimer = null; }, 8000);
+}
+socket.on("notice", (n) => showNotice(n.text));
+function press(foot) {
+  socket.emit("key_step", { foot });
+  sent++;
+  pads[foot].classList.add("flash");
+  setTimeout(() => pads[foot].classList.remove("flash"), 80);
+}
+document.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === "a") { e.preventDefault(); press(0); }
+  else if (k === "d") { e.preventDefault(); press(1); }
+});
+pads.forEach((p, i) => p.addEventListener("pointerdown", (e) => { e.preventDefault(); press(i); }));
+
+// ---- socket -------------------------------------------------------------
+socket.on("connect", () => { $("conn").textContent = "connected"; $("conn").className = ""; });
+socket.on("disconnect", () => {
+  $("conn").textContent = "DISCONNECTED";
+  $("conn").className = "bad";
+  for (const id of ["startBtn", "stopBtn", "modeRecord", "modeInfer"]) $(id).disabled = true;
+});
+
+socket.on("data", (d) => {
+  const counting = status && status.mode === "infer" && status.recording;
+  if (counting && runStartT === null && d.imu.length) runStartT = d.imu[0][0];
+  for (const p of (d.preds || [])) {
+    if (!runPreds.length) runStartT = p.t0;   // exact start of the first window
+    runPreds.push(p);
+  }
+  if (counting) runTaps.push(...d.steps);
+  if (d.imu.length) {
+    const lastT = d.imu[d.imu.length - 1][0];
+    const off = lastT - performance.now();
+    clockOffset = (clockOffset === null || Math.abs(off - clockOffset) > 500)
+      ? off : clockOffset + 0.1 * (off - clockOffset);
+    samples.push(...d.imu);
+  }
+  for (const s of d.steps) {
+    stepMarks.push(s);
+    echoed++;
+    if (status && status.recording) { shown[s[1]]++; renderCounts(); }
+  }
+  const cutoff = (samples.length ? samples[samples.length - 1][0] : 0) - WINDOW_MS - 2000;
+  if (samples.length && samples[0][0] < cutoff) samples = samples.filter((s) => s[0] >= cutoff);
+  if (stepMarks.length && stepMarks[0][0] < cutoff) stepMarks = stepMarks.filter((s) => s[0] >= cutoff);
+});
+
+socket.on("status", (s) => {
+  const newRun = !status || s.run_id !== status.run_id;
+  status = s;
+  if (s.recording || newRun) { shown = [s.left, s.right]; renderCounts(); }
+
+  const busy = s.recording;
+  const infer = s.mode === "infer";
+  if (infer && newRun) { runPreds = []; runTaps = []; runStartT = null; }
+  $("countPanel").hidden = !infer;
+  document.body.classList.toggle("infer", infer);
+  $("modeRecord").classList.toggle("on", !infer);
+  $("modeInfer").classList.toggle("on", infer);
+  $("modeRecord").disabled = busy;
+  $("modeInfer").disabled = busy;   // board explains if no model is loaded
+  $("startBtn").disabled = busy;
+  $("startBtn").textContent = infer ? "Start counting" : "Start recording";
+  $("stopBtn").disabled = !s.recording;
+  $("sessInfo").textContent = `sessions: ${s.sessions.count} (${s.sessions.minutes} min)`;
+  if (s.model) {
+    const m = s.model;
+    const when = m.trained_at ? new Date(m.trained_at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "?";
+    $("modelInfo").textContent = `model: loaded (file from ${when})`;
+  } else {
+    $("modelInfo").textContent = "model: none yet";
+  }
+
+  const el = $("status");
+  if (!s.recording) {
+    if (infer && s.run_id > 0 && s.pred_left !== undefined) {
+      el.textContent = `Last run: predicted L ${s.pred_left} R ${s.pred_right} · tapped L ${s.left} R ${s.right}`;
+    } else {
+      el.textContent = infer ? "Idle" : "Idle: presses are not saved";
+    }
+    return;
+  }
+  const mm = String(Math.floor(s.elapsed / 60)).padStart(2, "0");
+  const ss = String(Math.floor(s.elapsed % 60)).padStart(2, "0");
+  let text = `${s.session ? s.session + " · " : ""}${mm}:${ss} · ${s.samples.toLocaleString()} samples`;
+  if (infer) text += ` · predicted L ${s.pred_left} R ${s.pred_right}`;
+  el.innerHTML = `<span class="rec">● ${infer ? "COUNTING" : "REC"}</span> ` + text;
+});
+
+function renderCounts() { nums[0].textContent = shown[0]; nums[1].textContent = shown[1]; }
+
+// Warn if presses aren't making the round trip to the board and back.
+setInterval(() => {
+  const pending = sent - echoed;
+  if (pending > 2) $("warn").textContent = `⚠ ${pending} presses not reaching board`;
+  else if (!noticeTimer) $("warn").textContent = "";
+  if (pending > 50) sent = echoed;   // don't stay stuck forever after an outage
+}, 1500);
+
+// ---- charts -------------------------------------------------------------
+let colors = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["x", "y", "z", "left", "right", "grid", "muted", "fg"]) colors[k] = cs.getPropertyValue("--" + k).trim();
+}
+readColors();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+
+const charts = [
+  { cv: $("accCanvas"),  cols: [1, 2, 3], minSpan: 2,   range: null, labels: true },
+  { cv: $("gyroCanvas"), cols: [4, 5, 6], minSpan: 200, range: null },
+];
+
+const allCanvases = [...charts.map((c) => c.cv), $("cumCanvas"), $("probCanvas")];
+const ro = new ResizeObserver(() => {
+  const dpr = window.devicePixelRatio || 1;
+  for (const cv of allCanvases) {
+    cv.width = Math.max(1, Math.round(cv.clientWidth * dpr));
+    cv.height = Math.max(1, Math.round(cv.clientHeight * dpr));
+  }
+});
+allCanvases.forEach((cv) => ro.observe(cv));
+
+const argmax = (a) => a.reduce((best, v, i) => (v > a[best] ? i : best), 0);
+
+function drawChart(c, tEnd) {
+  const { cv, cols, minSpan } = c;
+  const ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.width, H = cv.height, padY = 10 * dpr, padL = 40 * dpr;
+  ctx.clearRect(0, 0, W, H);
+  if (!samples.length) return;
+  const tStart = tEnd - WINDOW_MS;
+
+  // Autoscale: expand immediately, shrink slowly so the axis doesn't jump around.
+  let lo = Infinity, hi = -Infinity;
+  for (const s of samples) {
+    if (s[0] < tStart) continue;
+    for (const k of cols) { if (s[k] < lo) lo = s[k]; if (s[k] > hi) hi = s[k]; }
+  }
+  if (!isFinite(lo)) return;
+  const mid = (lo + hi) / 2, half = Math.max(minSpan, hi - lo) / 2 * 1.1;
+  let [rLo, rHi] = [mid - half, mid + half];
+  if (c.range) {
+    rLo = rLo < c.range[0] ? rLo : c.range[0] + 0.03 * (rLo - c.range[0]);
+    rHi = rHi > c.range[1] ? rHi : c.range[1] + 0.03 * (rHi - c.range[1]);
+  }
+  c.range = [rLo, rHi];
+
+  const x = (t) => padL + (t - tStart) / WINDOW_MS * (W - padL);
+  const y = (v) => H - padY - (v - rLo) / (rHi - rLo) * (H - 2 * padY);
+
+  // grid: one vertical line per second, plus zero line
+  ctx.strokeStyle = colors.grid; ctx.lineWidth = 1 * dpr;
+  ctx.beginPath();
+  for (let t = Math.ceil(tStart / 1000) * 1000; t <= tEnd; t += 1000) { ctx.moveTo(x(t), padY); ctx.lineTo(x(t), H - padY); }
+  if (rLo < 0 && rHi > 0) { ctx.moveTo(padL, y(0)); ctx.lineTo(W, y(0)); }
+  ctx.stroke();
+
+  // axis labels
+  ctx.fillStyle = colors.muted; ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textBaseline = "middle";
+  const fmt = (v) => Math.abs(rHi - rLo) >= 50 ? v.toFixed(0) : v.toFixed(1);
+  ctx.fillText(fmt(rHi), 2 * dpr, padY + 4 * dpr);
+  ctx.fillText(fmt(rLo), 2 * dpr, H - padY - 4 * dpr);
+  if (rLo < 0 && rHi > 0) ctx.fillText("0", 2 * dpr, y(0));
+
+  // Count mode: shade each completed window and label its prediction
+  if (runPreds.length && status && status.mode === "infer") {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(padL, 0, W - padL, H); ctx.clip();
+    ctx.font = `600 ${11 * dpr}px system-ui, sans-serif`; ctx.textBaseline = "top";
+    runPreds.forEach((p, i) => {
+      if (p.t1 < tStart || p.t0 > tEnd) return;
+      const x0 = x(p.t0), x1 = x(p.t1);
+      ctx.fillStyle = colors.muted;
+      ctx.globalAlpha = i % 2 ? 0.05 : 0.13;
+      ctx.fillRect(x0, 0, x1 - x0, H);
+      ctx.globalAlpha = 1;
+      if (c.labels) {
+        const l = `L${argmax(p.pl)}`, r = ` R${argmax(p.pr)}`;
+        ctx.fillStyle = colors.left; ctx.fillText(l, x0 + 4 * dpr, 2 * dpr);
+        ctx.fillStyle = colors.right; ctx.fillText(r, x0 + 4 * dpr + ctx.measureText(l).width, 2 * dpr);
+      }
+    });
+    ctx.restore();
+  }
+
+  // step markers
+  ctx.lineWidth = 2 * dpr;
+  for (const [t, foot] of stepMarks) {
+    if (t < tStart || t > tEnd) continue;
+    ctx.strokeStyle = foot === 0 ? colors.left : colors.right;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath(); ctx.moveTo(x(t), padY); ctx.lineTo(x(t), H - padY); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // signal lines
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padL, 0, W - padL, H); ctx.clip();
+  ctx.lineWidth = 1.5 * dpr; ctx.lineJoin = "round";
+  cols.forEach((k, i) => {
+    ctx.strokeStyle = colors[["x", "y", "z"][i]];
+    ctx.beginPath();
+    let started = false;
+    for (const s of samples) {
+      if (s[0] < tStart - 100) continue;
+      if (!started) { ctx.moveTo(x(s[0]), y(s[k])); started = true; } else ctx.lineTo(x(s[0]), y(s[k]));
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawCum() {
+  const cv = $("cumCanvas"), ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.width, H = cv.height, padL = 34 * dpr, padB = 16 * dpr, padT = 8 * dpr, padR = 8 * dpr;
+  ctx.clearRect(0, 0, W, H);
+  if (runStartT === null) { $("cumText").textContent = ""; return; }
+
+  const counting = status && status.recording;
+  const lastPredT = runPreds.length ? runPreds[runPreds.length - 1].t1 : runStartT;
+  const tNow = counting && samples.length ? samples[samples.length - 1][0]
+             : Math.max(lastPredT, runTaps.length ? runTaps[runTaps.length - 1][0] : runStartT);
+  const span = Math.max(10000, tNow - runStartT);
+
+  // cumulative series
+  const pred = [[[runStartT, 0]], [[runStartT, 0]]];
+  const tot = [0, 0];
+  for (const p of runPreds) { tot[0] += p.el; tot[1] += p.er; pred[0].push([p.t1, tot[0]]); pred[1].push([p.t1, tot[1]]); }
+  const taps = [[[runStartT, 0]], [[runStartT, 0]]];
+  const tapN = [0, 0], tapsInWindows = [0, 0];
+  for (const [t, f] of runTaps) {
+    if (t < runStartT) continue;
+    tapN[f]++; taps[f].push([t, tapN[f]]);
+    if (t < lastPredT) tapsInWindows[f]++;
+  }
+  const yMax = Math.max(5, tot[0], tot[1], tapN[0], tapN[1]) * 1.08;
+  const x = (t) => padL + (t - runStartT) / span * (W - padL - padR);
+  const y = (v) => H - padB - v / yMax * (H - padB - padT);
+
+  // axes
+  ctx.strokeStyle = colors.grid; ctx.lineWidth = 1 * dpr;
+  ctx.beginPath();
+  const step = yMax > 200 ? 50 : yMax > 80 ? 20 : yMax > 30 ? 10 : 5;
+  for (let v = step; v < yMax; v += step) { ctx.moveTo(padL, y(v)); ctx.lineTo(W - padR, y(v)); }
+  ctx.moveTo(padL, y(0)); ctx.lineTo(W - padR, y(0));
+  ctx.stroke();
+  ctx.fillStyle = colors.muted; ctx.font = `${11 * dpr}px system-ui, sans-serif`;
+  ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  for (let v = 0; v < yMax; v += step) ctx.fillText(String(v), padL - 4 * dpr, y(v));
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillText("0 s", padL, H - 3 * dpr);
+  ctx.textAlign = "right";
+  ctx.fillText(`${Math.round(span / 1000)} s`, W - padR, H - 3 * dpr);
+  ctx.textAlign = "left";
+
+  // step-shaped lines, extended to "now"
+  const drawSeries = (pts, color, dashed, tEndLine) => {
+    ctx.strokeStyle = color; ctx.lineWidth = (dashed ? 1.5 : 2.5) * dpr;
+    ctx.setLineDash(dashed ? [5 * dpr, 4 * dpr] : []);
+    ctx.beginPath();
+    ctx.moveTo(x(pts[0][0]), y(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(x(pts[i][0]), y(pts[i - 1][1]));
+      ctx.lineTo(x(pts[i][0]), y(pts[i][1]));
+    }
+    ctx.lineTo(x(tEndLine), y(pts[pts.length - 1][1]));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  for (const f of [0, 1]) {
+    const col = f === 0 ? colors.left : colors.right;
+    drawSeries(taps[f], col, true, tNow);
+    drawSeries(pred[f], col, false, lastPredT);
+  }
+
+  // Compare against taps that fall inside completed windows (the rest aren't counted yet)
+  const fmtPct = (p, t) => t ? ` (${(p - t >= 0 ? "+" : "")}${((p - t) / t * 100).toFixed(1)}%)` : "";
+  $("cumText").textContent = runPreds.length
+    ? `L ${tot[0].toFixed(1)} vs ${tapsInWindows[0]}${fmtPct(tot[0], tapsInWindows[0])} · ` +
+      `R ${tot[1].toFixed(1)} vs ${tapsInWindows[1]}${fmtPct(tot[1], tapsInWindows[1])}`
+    : "waiting for first window…";
+}
+
+function drawProb() {
+  const cv = $("probCanvas"), ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.width, H = cv.height, padB = 16 * dpr, padT = 14 * dpr, gap = 14 * dpr;
+  ctx.clearRect(0, 0, W, H);
+  const p = runPreds[runPreds.length - 1];
+  if (!p) { $("lastText").textContent = ""; return; }
+  $("lastText").textContent = `expected L ${p.el.toFixed(2)} · R ${p.er.toFixed(2)}`;
+
+  const groupW = (W - gap) / 2;
+  [[p.pl, colors.left, "L"], [p.pr, colors.right, "R"]].forEach(([probs, col, name], g) => {
+    const gx = g * (groupW + gap);
+    const slot = groupW / probs.length, bw = slot * 0.72;
+    const best = argmax(probs);
+    ctx.font = `600 ${11 * dpr}px system-ui, sans-serif`;
+    ctx.fillStyle = col; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(name, gx, 0);
+    probs.forEach((v, k) => {
+      const bx = gx + k * slot + (slot - bw) / 2;
+      const bh = v * (H - padB - padT);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = k === best ? 1 : 0.35;
+      ctx.fillRect(bx, H - padB - bh, bw, Math.max(bh, 1 * dpr));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = k === best ? colors.fg : colors.muted;
+      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.font = `${k === best ? "600 " : ""}${11 * dpr}px system-ui, sans-serif`;
+      ctx.fillText(String(k), bx + bw / 2, H - 3 * dpr);
+      if (v >= 0.1) {
+        ctx.fillStyle = colors.muted; ctx.font = `${10 * dpr}px system-ui, sans-serif`;
+        ctx.fillText(`${Math.round(v * 100)}%`, bx + bw / 2, H - padB - bh - 3 * dpr);
+      }
+    });
+  });
+  ctx.textAlign = "left";
+}
+
+function frame() {
+  if (samples.length && clockOffset !== null) {
+    const latest = samples[samples.length - 1][0];
+    const tEnd = Math.min(performance.now() + clockOffset - DISPLAY_DELAY_MS, latest + 300);
+    for (const c of charts) drawChart(c, tEnd);
+  }
+  if (!$("countPanel").hidden) { drawCum(); drawProb(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

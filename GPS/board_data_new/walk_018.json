@@ -1,0 +1,90 @@
+{
+ "id": 18,
+ "route": "classroom -> nolop",
+ "user": "Leia",
+ "mode": "demo",
+ "started": "2026-11-23 19:47:20",
+ "step_len_m": 0.58,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 341551,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.0
+  },
+  {
+   "t": 362291,
+   "action": "left",
+   "src": "tap",
+   "dist": 20.69
+  },
+  {
+   "t": 363212,
+   "action": "straight",
+   "src": "tap",
+   "dist": 21.7
+  },
+  {
+   "t": 365171,
+   "action": "stairs",
+   "src": "tap",
+   "dist": 23.5
+  },
+  {
+   "t": 375491,
+   "action": "left",
+   "src": "tap",
+   "dist": 32.58
+  },
+  {
+   "t": 376412,
+   "action": "straight",
+   "src": "tap",
+   "dist": 33.51
+  },
+  {
+   "t": 377672,
+   "action": "left",
+   "src": "tap",
+   "dist": 34.63
+  },
+  {
+   "t": 378751,
+   "action": "straight",
+   "src": "tap",
+   "dist": 35.77
+  },
+  {
+   "t": 385891,
+   "action": "left",
+   "src": "tap",
+   "dist": 43.89
+  },
+  {
+   "t": 386472,
+   "action": "straight",
+   "src": "tap",
+   "dist": 44.44
+  },
+  {
+   "t": 387451,
+   "action": "stairs",
+   "src": "tap",
+   "dist": 45.4
+  },
+  {
+   "t": 391111,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 49.05
+  }
+ ],
+ "events": null,
+ "excluded": false,
+ "duration_s": 53.4,
+ "dist_m": 49.92,
+ "steps": 86.06,
+ "calib_motion_dps": 1.7477862595419849
+}

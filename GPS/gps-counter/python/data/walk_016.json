@@ -1,0 +1,104 @@
+{
+ "id": 16,
+ "route": "classroom -> nolop",
+ "user": "Leia",
+ "mode": "dagger",
+ "started": "2026-11-23 19:44:19",
+ "step_len_m": 0.58,
+ "step_model": "/app/python/model.npz",
+ "policy": {
+  "route": "classroom -> nolop",
+  "kind": "knn",
+  "walks": [
+   1,
+   4,
+   12
+  ],
+  "reversed_walks": [
+   3,
+   5,
+   9
+  ],
+  "users": [
+   "Leia",
+   "Victor"
+  ],
+  "k": 7,
+  "features": [
+   "dist",
+   "dist_since_turn",
+   "left_turned",
+   "right_turned",
+   "cos_h",
+   "sin_h",
+   "recent_turn",
+   "in_turn",
+   "step_rate",
+   "acc_std",
+   "stairs"
+  ],
+  "lowo_acc": 0.801
+ },
+ "events_raw": [
+  {
+   "t": 190431,
+   "action": "straight",
+   "src": "correction",
+   "dist": 25.14
+  },
+  {
+   "t": 194571,
+   "action": "stairs",
+   "src": "correction",
+   "dist": 27.12
+  },
+  {
+   "t": 207012,
+   "action": "stairs",
+   "src": "correction",
+   "dist": 37.38
+  },
+  {
+   "t": 212732,
+   "action": "straight",
+   "src": "correction",
+   "dist": 42.53
+  },
+  {
+   "t": 218031,
+   "action": "straight",
+   "src": "correction",
+   "dist": 46.57
+  },
+  {
+   "t": 227771,
+   "action": "left",
+   "src": "correction",
+   "dist": 55.21
+  },
+  {
+   "t": 229191,
+   "action": "straight",
+   "src": "correction",
+   "dist": 56.48
+  },
+  {
+   "t": 230931,
+   "action": "stairs",
+   "src": "correction",
+   "dist": 57.86
+  },
+  {
+   "t": 235151,
+   "action": "arrived",
+   "src": "correction",
+   "dist": 61.34
+  }
+ ],
+ "events": null,
+ "excluded": false,
+ "duration_s": 79.2,
+ "dist_m": 62.56,
+ "steps": 107.86,
+ "calib_motion_dps": 1.9242748091603037
+}

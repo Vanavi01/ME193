@@ -1,0 +1,49 @@
+{
+ "id": 15,
+ "route": "classroom -> nolop",
+ "user": "Leia",
+ "mode": "test",
+ "started": "2026-11-23 19:32:03",
+ "step_len_m": 0.58,
+ "step_model": "/app/python/model.npz",
+ "policy": {
+  "route": "classroom -> nolop",
+  "kind": "knn",
+  "walks": [
+   1,
+   4,
+   12
+  ],
+  "reversed_walks": [
+   3,
+   5,
+   9
+  ],
+  "users": [
+   "Leia",
+   "Victor"
+  ],
+  "k": 7,
+  "features": [
+   "dist",
+   "dist_since_turn",
+   "left_turned",
+   "right_turned",
+   "cos_h",
+   "sin_h",
+   "recent_turn",
+   "in_turn",
+   "step_rate",
+   "acc_std",
+   "stairs"
+  ],
+  "lowo_acc": 0.801
+ },
+ "events_raw": [],
+ "events": null,
+ "excluded": false,
+ "duration_s": 15.5,
+ "dist_m": 4.13,
+ "steps": 7.12,
+ "calib_motion_dps": 46.71450381679389
+}

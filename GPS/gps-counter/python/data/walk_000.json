@@ -1,0 +1,78 @@
+{
+ "id": 0,
+ "route": "red zone -> door",
+ "user": "Leia",
+ "mode": "demo",
+ "started": "2026-11-23 18:15:08",
+ "step_len_m": 0.58,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 119812,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.06
+  },
+  {
+   "t": 127152,
+   "action": "right",
+   "src": "tap",
+   "dist": 6.0
+  },
+  {
+   "t": 128432,
+   "action": "straight",
+   "src": "tap",
+   "dist": 7.27
+  },
+  {
+   "t": 131512,
+   "action": "left",
+   "src": "tap",
+   "dist": 9.82
+  },
+  {
+   "t": 132892,
+   "action": "straight",
+   "src": "tap",
+   "dist": 10.69
+  },
+  {
+   "t": 143432,
+   "action": "left",
+   "src": "tap",
+   "dist": 20.77
+  },
+  {
+   "t": 144272,
+   "action": "straight",
+   "src": "tap",
+   "dist": 21.23
+  },
+  {
+   "t": 147492,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.22
+  },
+  {
+   "t": 148952,
+   "action": "straight",
+   "src": "tap",
+   "dist": 25.57
+  },
+  {
+   "t": 156412,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 32.45
+  }
+ ],
+ "events": null,
+ "excluded": true,
+ "duration_s": 46.4,
+ "dist_m": 34.41,
+ "steps": 59.33,
+ "calib_motion_dps": 0.33136229011400403
+}

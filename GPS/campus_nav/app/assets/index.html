@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Navigator</title>
+<style>
+  :root {
+    --bg: #f4f4f5; --surface: #ffffff; --fg: #18181b; --muted: #71717a; --grid: #e4e4e7;
+    --a-straight: #a1a1aa; --a-left: #2563eb; --a-right: #dc2626; --a-stairs: #d97706; --a-arrived: #16a34a;
+    --start: #16a34a; --stop: #b91c1c; --accent: #18181b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --surface: #18181b; --fg: #f4f4f5; --muted: #a1a1aa; --grid: #27272a;
+      --a-straight: #71717a; --a-left: #3b82f6; --a-right: #ef4444; --a-stairs: #f59e0b; --a-arrived: #22c55e;
+      --start: #22c55e; --stop: #ef4444; --accent: #f4f4f5;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg);
+               font-family: system-ui, -apple-system, sans-serif; }
+  body { padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+  button, select, input { font: inherit; color: inherit; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  #conn { font-size: 12px; color: var(--muted); }
+  #conn.bad { color: var(--stop); font-weight: 600; }
+  nav.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 3px; margin-bottom: 10px; }
+  nav.tabs button { flex: 1; border: none; background: none; padding: 8px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  nav.tabs button.on { background: var(--accent); color: var(--bg); }
+  section[hidden] { display: none !important; }
+  .card { background: var(--surface); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 120px; }
+  select, input[type=text], input[type=number] { background: var(--bg); border: 1px solid var(--grid); border-radius: 8px; padding: 8px; width: 100%; }
+  .seg { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; width: 100%; }
+  .seg button { flex: 1; border: none; background: none; font-weight: 600; padding: 8px 4px; border-radius: 8px; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: var(--bg); }
+  .seg button:disabled { opacity: .4; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .btn { border: none; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; background: var(--grid); }
+  .btn.primary { background: var(--accent); color: var(--bg); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  #startBtn { width: 100%; padding: 16px; font-size: 18px; color: #fff; background: var(--start); }
+  #startBtn.stop { background: var(--stop); }
+
+  /* instruction */
+  #instr { display: flex; align-items: center; gap: 14px; min-height: 120px; transition: background .2s; }
+  #glyph { font-size: 72px; line-height: 1; width: 84px; text-align: center; font-weight: 700; }
+  #instrText { font-size: 26px; font-weight: 700; }
+  #instrSub { font-variant-numeric: tabular-nums; }
+  #instr.flash { filter: brightness(1.25); }
+  .probs { display: grid; grid-template-columns: 70px 1fr 36px; gap: 2px 6px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .probs i { display: block; height: 8px; border-radius: 4px; align-self: center; }
+
+  /* action pads */
+  #padTitle { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .pads { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .pad { border: none; border-radius: 14px; padding: 18px 4px; color: #fff; font-weight: 700; font-size: 15px;
+         display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+         user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .pad b { font-size: 30px; }
+  .pad:disabled { opacity: .3; }
+  .pad.flash { filter: brightness(1.5); }
+  .pad.wide { grid-column: span 1; }
+
+  canvas { width: 100%; display: block; border-radius: 10px; background: var(--bg); touch-action: manipulation; }
+  #liveMap { height: 220px; }
+  #revMap { height: 240px; }
+  #timeline { height: 230px; }
+
+  .evlist { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+  .ev { display: grid; grid-template-columns: 14px 64px 1fr auto; gap: 6px; align-items: center; font-size: 13px;
+        padding: 4px 6px; border-radius: 8px; }
+  .ev.sel { background: var(--bg); outline: 2px solid var(--accent); }
+  .ev .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .ev select { padding: 4px; }
+  .ev .ctl button { border: none; background: var(--grid); border-radius: 6px; padding: 4px 8px; margin-left: 2px; cursor: pointer; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; background: var(--c); }
+  pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 8px; max-height: 360px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 4px; border-bottom: 1px solid var(--grid); }
+  td input { width: 80px; }
+  #notice { position: fixed; left: 12px; right: 12px; bottom: 16px; max-width: 696px; margin: 0 auto;
+            background: var(--stop); color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 600;
+            opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  #notice.show { opacity: 1; }
+  .warn { color: var(--stop); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Campus Navigator</h1>
+  <span id="conn" class="bad">connecting…</span>
+</header>
+<nav class="tabs">
+  <button data-tab="walk" class="on">Walk</button>
+  <button data-tab="review">Review</button>
+  <button data-tab="setup">Setup</button>
+</nav>
+
+<!-- ============================ WALK ============================ -->
+<section id="tab-walk">
+  <div class="card">
+    <div class="seg" id="modeSeg">
+      <button data-mode="demo" class="on">Demo</button>
+      <button data-mode="dagger">DAgger</button>
+      <button data-mode="test">Test</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Route<select id="routeSel"></select></label>
+      <label>Walker<select id="userSel"></select></label>
+    </div>
+    <div class="muted" id="walkCount" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card" id="instr">
+    <div id="glyph">•</div>
+    <div style="flex:1; min-width:0">
+      <div id="instrText">Ready</div>
+      <div class="muted" id="instrSub">Press Start, then stand still until the arrow appears</div>
+      <div class="probs" id="probs"></div>
+    </div>
+  </div>
+
+  <button class="btn" id="startBtn" disabled>Start</button>
+
+  <div class="card" style="margin-top:10px">
+    <p id="padTitle">Tap each event as it happens</p>
+    <div class="pads" id="pads"></div>
+  </div>
+
+  <div class="card">
+    <canvas id="liveMap"></canvas>
+    <div class="row muted" style="margin-top:6px; justify-content:space-between">
+      <span id="liveStats"></span>
+      <span>
+        <label style="display:inline"><input type="checkbox" id="speakChk"> speak</label>
+        <label style="display:inline; margin-left:8px"><input type="checkbox" id="vibChk" checked> vibrate</label>
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ REVIEW ============================ -->
+<section id="tab-review" hidden>
+  <div class="card">
+    <div class="row">
+      <label style="flex:3">Walk<select id="walkSel"></select></label>
+      <button class="btn" id="refreshWalks" style="align-self:flex-end">↻</button>
+    </div>
+    <div class="muted" id="revMeta" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <canvas id="timeline"></canvas>
+    <div class="legend" id="tlLegend"></div>
+    <div class="muted" id="cursorInfo" style="margin-top:4px">Tap the timeline to place the cursor or select an event.</div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <b>Events</b>
+      <span class="muted" id="dirty"></span>
+    </div>
+    <div class="evlist" id="evList"></div>
+    <div class="row" style="margin-top:8px">
+      <select id="addAct" style="flex:1; width:auto"></select>
+      <button class="btn" id="addBtn">+ Add at cursor</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn primary" id="saveBtn">Save</button>
+      <button class="btn" id="resetBtn">Reset to raw taps</button>
+      <label style="flex-direction:row; align-items:center; gap:6px; min-width:0"><input type="checkbox" id="exclChk"> exclude from training</label>
+    </div>
+  </div>
+  <div class="card">
+    <canvas id="revMap"></canvas>
+    <div class="muted" style="margin-top:4px">Dead-reckoned path (step counter × step length, gyro heading). Dots are events, ○ is the cursor.</div>
+  </div>
+</section>
+
+<!-- ============================ SETUP ============================ -->
+<section id="tab-setup" hidden>
+  <div class="card">
+    <b>Walkers</b>
+    <p class="muted">Step length = distance of 20 normal steps ÷ 20. Each walker's step counter goes in
+      <code>python/models/step_&lt;name&gt;.npz</code> (falls back to <code>step.npz</code>, then <code>model.npz</code>,
+      then a simple peak detector).</p>
+    <table><thead><tr><th>Name</th><th>Step (m)</th><th>Step model</th><th>Stairs</th></tr></thead>
+      <tbody id="userTable"></tbody></table>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="newUser" placeholder="new walker name" style="flex:1; width:auto">
+      <button class="btn" id="addUser">Add</button>
+    </div>
+  </div>
+  <div class="card">
+    <b>Train navigator</b>
+    <p class="muted">k-nearest-neighbour policy over odometry features; trains in seconds on the board.
+      Prints a leave-one-walk-out score so you can see if another demo or a DAgger walk is worth it.</p>
+    <div class="row">
+      <select id="trainRoute" style="flex:1; width:auto"></select>
+      <button class="btn primary" id="trainBtn">Train</button>
+    </div>
+    <pre id="trainOut">No training run yet.</pre>
+  </div>
+</section>
+
+<div id="notice"></div>
+
+<!-- socket.io served by the board itself (works without internet); CDN only as a fallback -->
+<script src="libs/socket.io.min.js"></script>
+<script>window.io || document.write('<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"><\/script>');</script>
+<script>
+"use strict";
+const socket = io();
+const $ = (id) => document.getElementById(id);
+const ACT = ["straight", "left", "right", "stairs", "arrived"];
+const GLYPH = { straight: "↑", left: "↰", right: "↱", stairs: "⇅", arrived: "✓" };
+const TEXT = { straight: "Go straight", left: "Turn left", right: "Turn right", stairs: "Stairs", arrived: "Arrived" };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const acol = (a) => css("--a-" + (typeof a === "number" ? ACT[a] : a));
+const send = (action, extra = {}) => socket.emit("control", { action, ...extra });
+let S = null;                // last status from the board
+
+// ---------------------------------------------------------------- generic
+function showNotice(text) {
+  const n = $("notice"); n.textContent = text; n.classList.add("show");
+  clearTimeout(showNotice.t); showNotice.t = setTimeout(() => n.classList.remove("show"), 3500);
+}
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, r.width, r.height];
+}
+function fillSelect(sel, items, value, extra) {
+  const sig = JSON.stringify([items, extra]);
+  if (sel.dataset.sig !== sig) {
+    sel.innerHTML = "";
+    for (const [v, label] of items) sel.add(new Option(label, v));
+    if (extra) sel.add(new Option(extra[1], extra[0]));
+    sel.dataset.sig = sig;
+  }
+  if (value != null && document.activeElement !== sel) sel.value = value;
+}
+function drawPath(c, pts, marks, cursor) {
+  const [g, w, h] = fitCanvas(c);
+  g.clearRect(0, 0, w, h);
+  if (!pts.length) {
+    g.fillStyle = css("--muted"); g.font = "13px system-ui"; g.fillText("No path yet", 12, 22); return;
+  }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const span = Math.max(x1 - x0, y1 - y0, 10), pad = 16;
+  const s = Math.min((w - 2 * pad) / span, (h - 2 * pad) / span);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const P = (x, y) => [w / 2 + (x - cx) * s, h / 2 - (y - cy) * s];  // y up = "north" of start
+  // 10 m grid
+  g.strokeStyle = css("--grid"); g.lineWidth = 1;
+  for (let gx = Math.floor((cx - w / 2 / s) / 10) * 10; gx < cx + w / 2 / s; gx += 10) { const [px] = P(gx, 0); g.beginPath(); g.moveTo(px, 0); g.lineTo(px, h); g.stroke(); }
+  for (let gy = Math.floor((cy - h / 2 / s) / 10) * 10; gy < cy + h / 2 / s; gy += 10) { const [, py] = P(0, gy); g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke(); }
+  g.strokeStyle = css("--fg"); g.lineWidth = 2.5; g.lineJoin = "round"; g.beginPath();
+  pts.forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  const [sx, sy] = P(pts[0][0], pts[0][1]);
+  g.fillStyle = css("--start"); g.beginPath(); g.arc(sx, sy, 5, 0, 7); g.fill();
+  for (const m of marks || []) {
+    const [px, py] = P(m.x, m.y);
+    g.fillStyle = acol(m.action); g.beginPath(); g.arc(px, py, m.sel ? 9 : 6, 0, 7); g.fill();
+    if (m.sel) { g.strokeStyle = css("--fg"); g.lineWidth = 2; g.stroke(); }
+  }
+  const last = cursor || pts[pts.length - 1];
+  const [lx, ly] = P(last[0], last[1]);
+  g.strokeStyle = css("--fg"); g.lineWidth = 2; g.beginPath(); g.arc(lx, ly, 7, 0, 7); g.stroke();
+}
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  for (const t of ["walk", "review", "setup"]) $("tab-" + t).hidden = t !== b.dataset.tab;
+  if (b.dataset.tab === "review") send("list_walks");
+  redrawAll();
+}));
+
+// ---------------------------------------------------------------- walk tab
+const live = { walk: null, ticks: [], events: [], action: null };
+for (const a of ["left", "straight", "right", "stairs", "arrived"]) {
+  const b = document.createElement("button");
+  b.className = "pad"; b.dataset.act = a; b.style.background = acol(a);
+  b.innerHTML = `<b>${GLYPH[a]}</b>${TEXT[a]}`;
+  b.addEventListener("click", () => { b.blur(); send("label", { label: a }); flash(b); });
+  $("pads").appendChild(b);
+}
+function flash(el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 150); }
+
+$("modeSeg").addEventListener("click", (e) => { const m = e.target.dataset.mode; if (m) send("set_mode", { mode: m }); });
+$("routeSel").addEventListener("change", (e) => {
+  let r = e.target.value;
+  if (r === "__new") { r = prompt("Route name (e.g. Halligan → Tisch Library)"); if (!r) { renderStatus(); return; } }
+  send("set_route", { route: r });
+});
+$("userSel").addEventListener("change", (e) => {
+  let u = e.target.value;
+  if (u === "__new") { u = prompt("Walker name"); if (!u) { renderStatus(); return; } }
+  send("set_user", { user: u });
+});
+$("startBtn").addEventListener("click", () => {
+  if (S && S.recording) { send("stop"); }
+  else {
+    // Speech needs a user gesture on iOS: prime it here.
+    if ($("speakChk").checked && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+    send("start");
+  }
+});
+// keyboard labeling for laptop use: arrows + S (stairs) + Enter (arrived)
+document.addEventListener("keydown", (e) => {
+  if (!S || !S.recording || e.target.tagName === "INPUT") return;
+  const k = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "straight", s: "stairs", Enter: "arrived" }[e.key];
+  if (k) { e.preventDefault(); send("label", { label: k }); flash(document.querySelector(`.pad[data-act=${k}]`)); }
+});
+
+function announce(a) {
+  if ($("vibChk").checked && navigator.vibrate) navigator.vibrate(a === "straight" ? 80 : [150, 80, 150]);
+  if ($("speakChk").checked && window.speechSynthesis) {
+    speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(TEXT[a]));
+  }
+  flash($("instr"));
+}
+
+function renderInstr() {
+  const k = live.ticks[live.ticks.length - 1];
+  let glyph = "•", text = "Ready", sub = "Press Start, then stand still until the arrow appears", color = "";
+  $("probs").innerHTML = "";
+  if (S && S.recording) {
+    if (!k || k.calib) {
+      glyph = "⏸"; text = "Stand still…"; sub = k ? `calibrating gyro: hold still until the arrow appears (${(k.calib_wait || 0).toFixed(1)} s)` : "waiting for IMU";
+    } else {
+      sub = `${k.dist.toFixed(1)} m · ${Math.round(k.steps)} steps · heading ${Math.round(k.heading)}°`;
+      if (S.mode === "demo") {
+        const ev = live.events[live.events.length - 1];
+        glyph = ev ? GLYPH[ev.action] : "●"; text = "Recording demo";
+        if (ev) color = acol(ev.action);
+      } else if (k.action) {
+        glyph = GLYPH[k.action]; text = TEXT[k.action]; color = acol(k.action);
+        $("probs").innerHTML = ACT.map((a, i) => `<span>${a}</span><i style="width:${Math.round(100 * k.probs[i])}%;background:${acol(a)}"></i><span>${Math.round(100 * k.probs[i])}%</span>`).join("");
+      }
+    }
+  }
+  $("glyph").textContent = glyph; $("glyph").style.color = color || "";
+  $("instrText").textContent = text; $("instrSub").textContent = sub;
+}
+
+function renderLive() {
+  const pts = live.ticks.filter((k) => !k.calib).map((k) => [k.x, k.y]);
+  drawPath($("liveMap"), pts, live.events.filter((e) => e.x != null));
+  const k = live.ticks[live.ticks.length - 1];
+  $("liveStats").textContent = S && S.recording ? `walk #${S.walk} · ${S.elapsed.toFixed(0)} s · ${S.n_events} events` + (k ? ` · ${k.rate.toFixed(1)} steps/s` : "") : "";
+}
+
+socket.on("nav", (d) => {
+  for (const k of d.ticks) {
+    if (k.event) {
+      const last = live.ticks[live.ticks.length - 1];
+      live.events.push({ ...k.event, x: last ? last.x : 0, y: last ? last.y : 0 });
+      continue;
+    }
+    live.ticks.push(k);
+    if (k.action && k.action !== live.action) { if (live.action !== null) announce(k.action); live.action = k.action; }
+    else if (k.again) announce(k.action);      // a turn just finished and another one is next
+  }
+  renderInstr(); renderLive();
+});
+
+// ---------------------------------------------------------------- status
+function renderStatus() {
+  if (!S) return;
+  if (S.walk !== live.walk && S.recording) { live.walk = S.walk; live.ticks = []; live.events = []; live.action = null; }
+  document.querySelectorAll("#modeSeg button").forEach((b) => { b.classList.toggle("on", b.dataset.mode === S.mode); b.disabled = S.recording; });
+  fillSelect($("routeSel"), S.routes.map((r) => [r, r + (S.policies[r] ? "  ✓model" : "")]), S.route || "", ["__new", "+ New route…"]);
+  if (!S.route) $("routeSel").value = "";
+  fillSelect($("userSel"), Object.keys(S.users).map((u) => [u, u]), S.user || "", ["__new", "+ New walker…"]);
+  $("routeSel").disabled = $("userSel").disabled = S.recording;
+  const n = S.train_total || 0, nr = S.route ? (S.train_counts[S.route] || 0) : 0;
+  const u = S.users[S.user];
+  $("walkCount").innerHTML = S.route
+    ? `Training walks used: <b>${n} / ${S.max_walks}</b> total (${nr} on this route)` + (n >= S.max_walks ? ' <span class="warn">(limit reached)</span>' : "")
+      + ` · navigator ${S.policy_loaded ? "loaded" : "<span class='warn'>not trained</span>"}`
+      + (u ? ` · ${S.user}: ${u.step_len_m} m/step, ${u.step_model ? u.step_model : "<span class='warn'>no step model</span>"}` : "")
+    : "Create a route to begin.";
+  $("startBtn").disabled = false;
+  $("startBtn").textContent = S.recording ? `Stop walk #${S.walk}` : `Start ${{ demo: "demo", dagger: "DAgger walk", test: "test walk" }[S.mode]}`;
+  $("startBtn").classList.toggle("stop", S.recording);
+  $("padTitle").textContent = { demo: "Demo: tap each event as it happens (turns snap to the gyro). Stairs at the first step, Straight at the top/bottom to end the flight",
+                                dagger: "DAgger: tap the correct action whenever the instruction is wrong",
+                                test: "Test: taps are saved as notes only (not used for training)" }[S.mode];
+  document.querySelectorAll(".pad").forEach((p) => p.disabled = !S.recording);
+  // setup tab
+  $("userTable").innerHTML = Object.entries(S.users).map(([name, v]) =>
+    `<tr><td>${esc(name)}</td><td><input type="number" step="0.01" min="0.3" max="1.5" value="${v.step_len_m}" data-user="${esc(name)}"></td>
+     <td>${v.step_model ? esc(v.step_model) : "<span class='warn'>none (peak detector)</span>"}</td><td>${v.stairs_model ? "yes" : "–"}</td></tr>`).join("");
+  fillSelect($("trainRoute"), S.routes.map((r) => [r, `${r} (${S.train_counts[r] || 0} walks)`]), $("trainRoute").value || S.route);
+  $("trainBtn").disabled = S.training;
+  $("trainBtn").textContent = S.training ? "Training…" : "Train";
+  renderInstr(); renderLive();
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+$("userTable").addEventListener("change", (e) => {
+  if (e.target.dataset.user) send("set_user", { user: e.target.dataset.user, step_len_m: e.target.value });
+});
+$("addUser").addEventListener("click", () => { const u = $("newUser").value.trim(); if (u) { send("set_user", { user: u }); $("newUser").value = ""; } });
+$("trainBtn").addEventListener("click", () => {
+  $("trainOut").textContent = "Training…"; send("train", { route: $("trainRoute").value });
+});
+
+socket.on("connect", () => { $("conn").textContent = "connected"; $("conn").className = ""; send("list_walks"); });
+socket.on("disconnect", () => { $("conn").textContent = "disconnected"; $("conn").className = "bad"; });
+socket.on("status", (s) => { S = s; renderStatus(); });
+socket.on("notice", (n) => showNotice(n.text));
+socket.on("train_result", (r) => { $("trainOut").textContent = r.report; if (!r.ok) showNotice("Training failed"); });
+
+// ---------------------------------------------------------------- review tab
+const R = { w: null, events: [], sel: -1, cursor: null, dirty: false };
+fillSelect($("addAct"), ACT.map((a) => [a, `${GLYPH[a]} ${a}`]), "left");
+
+socket.on("walks", (d) => {
+  const items = d.walks.slice().reverse().map((w) => [String(w.id),
+    `#${w.id} ${w.route} · ${w.user} · ${w.mode}${w.reviewed ? " · ✓reviewed" : ""}${w.excluded ? " · excluded" : ""}`]);
+  const cur = $("walkSel").value;
+  fillSelect($("walkSel"), items, cur || (items[0] && items[0][0]));
+  if (!R.w && items.length) send("get_walk", { id: +$("walkSel").value });
+});
+$("walkSel").addEventListener("change", () => {
+  if (R.dirty && !confirm("Discard unsaved changes?")) { $("walkSel").value = R.w.meta.id; return; }
+  send("get_walk", { id: +$("walkSel").value });
+});
+$("refreshWalks").addEventListener("click", () => send("list_walks"));
+
+socket.on("walk", (w) => {
+  R.w = w; R.events = w.events.map((e) => ({ ...e })); R.sel = -1; R.dirty = false;
+  if (R.cursor != null && R.cursor >= w.ticks.length) R.cursor = null;
+  const m = w.meta, last = w.ticks[w.ticks.length - 1];
+  $("revMeta").innerHTML = `#${m.id} · ${esc(m.route)} · ${esc(m.user)} · <b>${m.mode}</b> · ${m.started || ""} · `
+    + `${last ? last[1].toFixed(0) : 0} m, ${w.turns.length} turns detected`
+    + (m.calib_motion_dps > 5 ? ` · <span class="warn">moved during calibration (${m.calib_motion_dps.toFixed(1)} °/s)</span>` : "")
+    + (w.reviewed ? " · ✓reviewed" : " · <i>not reviewed: showing raw taps + auto proposals</i>");
+  $("exclChk").checked = !!m.excluded;
+  renderReview();
+  send("list_walks");
+});
+
+function tIdx(t) {            // nearest tick to an MCU time
+  const T = R.w.ticks; let lo = 0, hi = T.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (T[mid][0] < t) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function markDirty() { R.dirty = true; $("dirty").textContent = "unsaved — Save to recompute labels"; renderReview(); }
+
+function renderReview() {
+  if (!R.w) return;
+  $("dirty").textContent = R.dirty ? "unsaved — Save to recompute labels" : "";
+  const T = R.w.ticks, t0 = T.length ? T[0][0] : 0;
+  $("evList").innerHTML = "";
+  R.events.forEach((e, i) => {
+    const k = T[tIdx(e.t)];
+    const row = document.createElement("div");
+    row.className = "ev" + (i === R.sel ? " sel" : "");
+    row.innerHTML = `<span class="dot" style="background:${acol(e.action)}"></span>
+      <span>${((e.t - t0) / 1000).toFixed(1)} s<br><span class="muted">${k ? k[1].toFixed(1) : "?"} m</span></span>
+      <span><select>${ACT.map((a) => `<option ${a === e.action ? "selected" : ""}>${a}</option>`).join("")}</select>
+        <span class="muted">${e.src}${e.snapped ? " · snapped" : ""}</span></span>
+      <span class="ctl"><button data-d="-1000">−1s</button><button data-d="1000">+1s</button><button data-x>✕</button></span>`;
+    row.addEventListener("click", (ev) => {
+      if (ev.target.tagName === "SELECT") return;
+      if (ev.target.dataset.d) { e.t += +ev.target.dataset.d; e.t_tap = e.t; e.nosnap = true; e.snapped = false; R.events.sort((a, b) => a.t - b.t); R.sel = R.events.indexOf(e); markDirty(); return; }
+      if (ev.target.dataset.x !== undefined) { R.events.splice(i, 1); R.sel = -1; markDirty(); return; }
+      R.sel = i; R.cursor = tIdx(e.t); renderReview();
+    });
+    row.querySelector("select").addEventListener("change", (ev) => { e.action = ev.target.value; e.src = "edit"; markDirty(); });
+    $("evList").appendChild(row);
+  });
+  if (!R.events.length) $("evList").innerHTML = '<span class="muted">No events. Place the cursor and add some.</span>';
+  drawTimeline();
+  const marks = R.events.map((e, i) => { const k = T[tIdx(e.t)]; return { x: k ? k[3] : 0, y: k ? k[4] : 0, action: e.action, sel: i === R.sel }; });
+  drawPath($("revMap"), T.filter((k) => !k[5]).map((k) => [k[3], k[4]]), marks, R.cursor != null && T[R.cursor] ? [T[R.cursor][3], T[R.cursor][4]] : null);
+  if (R.cursor != null && T[R.cursor]) {
+    const k = T[R.cursor];
+    $("cursorInfo").textContent = `cursor: ${((k[0] - t0) / 1000).toFixed(1)} s · ${k[1].toFixed(1)} m · heading ${Math.round(k[2])}° · label ${ACT[R.w.labels[R.cursor]]}`;
+  }
+}
+
+const TL = { left: 34, bandH: 12 };
+function drawTimeline() {
+  const c = $("timeline"), [g, w, h] = fitCanvas(c), T = R.w.ticks;
+  g.clearRect(0, 0, w, h);
+  if (T.length < 2) return;
+  const t0 = T[0][0], t1 = T[T.length - 1][0];
+  const X = (t) => TL.left + (t - t0) / (t1 - t0) * (w - TL.left - 6);
+  const bands = [["labels", "label"]];
+  if (R.w.said) bands.push(["said", "said"]);
+  if (R.w.pred) bands.push(["pred", R.w.pred_in_training ? "model*" : "model"]);
+  g.font = "10px system-ui"; g.textBaseline = "middle";
+  bands.forEach(([key, name], bi) => {
+    const y = 4 + bi * (TL.bandH + 3), arr = R.w[key];
+    g.fillStyle = css("--muted"); g.fillText(name, 0, y + TL.bandH / 2);
+    for (let i = 0; i < T.length - 1; i++) {
+      if (!arr[i]) continue;
+      g.fillStyle = acol(arr[i]); g.fillRect(X(T[i][0]), y, Math.max(1, X(T[i + 1][0]) - X(T[i][0]) + 0.5), TL.bandH);
+    }
+  });
+  const top = 8 + bands.length * (TL.bandH + 3), bot = h - 16;
+  let h0 = Infinity, h1 = -Infinity; for (const k of T) { h0 = Math.min(h0, k[2]); h1 = Math.max(h1, k[2]); }
+  if (h1 - h0 < 90) { const m = (h0 + h1) / 2; h0 = m - 45; h1 = m + 45; }
+  const Y = (v) => bot - (v - h0) / (h1 - h0) * (bot - top);
+  // detected turns
+  g.fillStyle = css("--grid");
+  for (const tr of R.w.turns) g.fillRect(X(tr.t_start), top, Math.max(2, X(tr.t_end) - X(tr.t_start)), bot - top);
+  // heading
+  g.strokeStyle = css("--fg"); g.lineWidth = 1.5; g.beginPath();
+  T.forEach((k, i) => { const x = X(k[0]), y = Y(k[2]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = css("--muted");
+  g.fillText(`${Math.round(h1)}°`, 0, top + 4); g.fillText(`${Math.round(h0)}°`, 0, bot - 4);
+  g.fillText("heading (shaded = detected turns)", TL.left + 4, bot + 9);
+  // events
+  R.events.forEach((e, i) => {
+    const x = X(e.t);
+    if (e.t_tap != null && Math.abs(e.t_tap - e.t) > 300) {    // where you actually tapped
+      g.strokeStyle = acol(e.action); g.setLineDash([3, 3]); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(X(e.t_tap), top); g.lineTo(X(e.t_tap), bot); g.stroke(); g.setLineDash([]);
+    }
+    g.strokeStyle = acol(e.action); g.lineWidth = i === R.sel ? 4 : 2;
+    g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke();
+    g.fillStyle = acol(e.action); g.font = "bold 13px system-ui"; g.fillText(GLYPH[e.action], x + 3, top + 8); g.font = "10px system-ui";
+  });
+  if (R.cursor != null && T[R.cursor]) {
+    g.strokeStyle = css("--fg"); g.lineWidth = 1; g.setLineDash([2, 2]);
+    const x = X(T[R.cursor][0]); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.setLineDash([]);
+  }
+  $("tlLegend").innerHTML = ACT.map((a) => `<span style="--c:${acol(a)}">${a}</span>`).join("")
+    + '<span style="--c:transparent">dashed = where you tapped (before snapping)</span>'
+    + (R.w.pred ? '<span style="--c:transparent">model* = this walk is in its training set</span>' : "");
+  drawTimeline.X = X; drawTimeline.t0 = t0; drawTimeline.t1 = t1;
+}
+$("timeline").addEventListener("click", (ev) => {
+  if (!R.w || R.w.ticks.length < 2) return;
+  const r = ev.currentTarget.getBoundingClientRect(), px = ev.clientX - r.left, X = drawTimeline.X;
+  let best = -1, bd = 14;
+  R.events.forEach((e, i) => { const d = Math.abs(X(e.t) - px); if (d < bd) { bd = d; best = i; } });
+  R.sel = best;
+  const t = drawTimeline.t0 + (px - TL.left) / (r.width - TL.left - 6) * (drawTimeline.t1 - drawTimeline.t0);
+  R.cursor = best >= 0 ? tIdx(R.events[best].t) : tIdx(t);
+  renderReview();
+});
+$("addBtn").addEventListener("click", () => {
+  if (!R.w || R.cursor == null) { showNotice("Tap the timeline to place the cursor first"); return; }
+  const t = R.w.ticks[R.cursor][0];
+  R.events.push({ t, t_tap: t, action: $("addAct").value, src: "edit" });
+  R.events.sort((a, b) => a.t - b.t); R.sel = R.events.findIndex((e) => e.t === t); markDirty();
+});
+$("saveBtn").addEventListener("click", () => {
+  if (R.w) send("save_walk", { id: R.w.meta.id, events: R.events, excluded: $("exclChk").checked });
+});
+$("resetBtn").addEventListener("click", () => {
+  if (R.w && confirm("Throw away your edits and go back to the raw taps (+ auto proposals)?")) send("save_walk", { id: R.w.meta.id, reset: true });
+});
+$("exclChk").addEventListener("change", () => {
+  if (!R.w) return;
+  const msg = { id: R.w.meta.id, excluded: $("exclChk").checked };
+  if (R.dirty) msg.events = R.events;      // don't silently drop unsaved edits
+  send("save_walk", msg);
+});
+
+function redrawAll() { renderLive(); renderReview(); }
+window.addEventListener("resize", redrawAll);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+ "id": 2,
+ "route": "classroom -> nolop",
+ "user": "Leia",
+ "mode": "demo",
+ "started": "2026-11-23 18:23:37",
+ "step_len_m": 0.58,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 629692,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.03
+  }
+ ],
+ "events": null,
+ "excluded": true,
+ "duration_s": 89.7,
+ "dist_m": 60.87,
+ "steps": 104.96,
+ "calib_motion_dps": 0.9109130718985643
+}

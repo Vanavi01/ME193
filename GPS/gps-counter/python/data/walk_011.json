@@ -1,0 +1,17 @@
+{
+ "id": 11,
+ "route": "classroom -> nolop",
+ "user": "Victor",
+ "mode": "demo",
+ "started": "2026-11-23 18:44:13",
+ "step_len_m": 0.66,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [],
+ "events": null,
+ "excluded": true,
+ "duration_s": 17.1,
+ "dist_m": 0.04,
+ "steps": 0.07,
+ "calib_motion_dps": 2.4957700664248788
+}

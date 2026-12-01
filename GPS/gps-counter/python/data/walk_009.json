@@ -1,0 +1,156 @@
+{
+ "id": 9,
+ "route": "nolop -> classroom",
+ "user": "Victor",
+ "mode": "demo",
+ "started": "2026-11-23 18:41:08",
+ "step_len_m": 0.66,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 171753,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.0
+  },
+  {
+   "t": 174293,
+   "action": "stairs",
+   "src": "tap",
+   "dist": 0.55
+  },
+  {
+   "t": 176933,
+   "action": "straight",
+   "src": "tap",
+   "dist": 2.98
+  },
+  {
+   "t": 177913,
+   "action": "right",
+   "src": "tap",
+   "dist": 3.79
+  },
+  {
+   "t": 179333,
+   "action": "straight",
+   "src": "tap",
+   "dist": 4.84
+  },
+  {
+   "t": 186913,
+   "action": "right",
+   "src": "tap",
+   "dist": 12.74
+  },
+  {
+   "t": 188693,
+   "action": "right",
+   "src": "tap",
+   "dist": 14.13
+  },
+  {
+   "t": 190993,
+   "action": "straight",
+   "src": "tap",
+   "dist": 16.36
+  },
+  {
+   "t": 192533,
+   "action": "stairs",
+   "src": "tap",
+   "dist": 17.33
+  },
+  {
+   "t": 195393,
+   "action": "straight",
+   "src": "tap",
+   "dist": 19.19
+  },
+  {
+   "t": 196513,
+   "action": "stairs",
+   "src": "tap",
+   "dist": 19.89
+  },
+  {
+   "t": 208553,
+   "action": "straight",
+   "src": "tap",
+   "dist": 27.37
+  },
+  {
+   "t": 210013,
+   "action": "right",
+   "src": "tap",
+   "dist": 28.32
+  },
+  {
+   "t": 211893,
+   "action": "straight",
+   "src": "tap",
+   "dist": 30.17
+  },
+  {
+   "t": 241993,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.72
+  },
+  {
+   "t": 241993,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.72
+  },
+  {
+   "t": 241993,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.72
+  },
+  {
+   "t": 241993,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.72
+  },
+  {
+   "t": 242493,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.72
+  },
+  {
+   "t": 243753,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.73
+  },
+  {
+   "t": 244673,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.73
+  },
+  {
+   "t": 244773,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.73
+  },
+  {
+   "t": 245073,
+   "action": "arrived",
+   "src": "tap",
+   "dist": 54.73
+  }
+ ],
+ "events": null,
+ "excluded": false,
+ "duration_s": 90.0,
+ "dist_m": 54.77,
+ "steps": 82.98,
+ "calib_motion_dps": 1.5145107424121382
+}

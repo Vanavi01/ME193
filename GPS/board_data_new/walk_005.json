@@ -1,0 +1,72 @@
+{
+ "id": 5,
+ "route": "nolop -> classroom",
+ "user": "Victor",
+ "mode": "demo",
+ "started": "2026-11-23 18:31:35",
+ "step_len_m": 0.66,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 1105812,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.0
+  },
+  {
+   "t": 1111432,
+   "action": "right",
+   "src": "tap",
+   "dist": 3.58
+  },
+  {
+   "t": 1112992,
+   "action": "straight",
+   "src": "tap",
+   "dist": 5.13
+  },
+  {
+   "t": 1120953,
+   "action": "right",
+   "src": "tap",
+   "dist": 13.39
+  },
+  {
+   "t": 1122032,
+   "action": "straight",
+   "src": "tap",
+   "dist": 14.34
+  },
+  {
+   "t": 1122812,
+   "action": "right",
+   "src": "tap",
+   "dist": 14.84
+  },
+  {
+   "t": 1123932,
+   "action": "straight",
+   "src": "tap",
+   "dist": 16.28
+  },
+  {
+   "t": 1140872,
+   "action": "right",
+   "src": "tap",
+   "dist": 34.9
+  },
+  {
+   "t": 1142032,
+   "action": "straight",
+   "src": "tap",
+   "dist": 35.95
+  }
+ ],
+ "events": null,
+ "excluded": true,
+ "duration_s": 63.3,
+ "dist_m": 60.91,
+ "steps": 92.29,
+ "calib_motion_dps": 1.0262233720865552
+}

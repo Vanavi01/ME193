@@ -1,0 +1,182 @@
+{
+ "id": 10,
+ "route": "classroom -> nolop",
+ "user": "Victor",
+ "mode": "demo",
+ "started": "2026-11-23 18:42:51",
+ "step_len_m": 0.66,
+ "step_model": "/app/python/model.npz",
+ "policy": null,
+ "events_raw": [
+  {
+   "t": 274053,
+   "action": "straight",
+   "src": "tap",
+   "dist": 0.0
+  },
+  {
+   "t": 299093,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.48
+  },
+  {
+   "t": 299093,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.48
+  },
+  {
+   "t": 299093,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.48
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305133,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305153,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305153,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  },
+  {
+   "t": 305173,
+   "action": "left",
+   "src": "tap",
+   "dist": 24.8
+  }
+ ],
+ "events": [
+  {
+   "t": 274053,
+   "t_tap": 274053,
+   "action": "straight",
+   "src": "tap"
+  },
+  {
+   "t": 299093,
+   "t_tap": 299093,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 299093,
+   "t_tap": 299093,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 301473,
+   "t_tap": 299093,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 304973,
+   "t_tap": 304973,
+   "action": "arrived",
+   "src": "auto"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305133,
+   "t_tap": 305133,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305153,
+   "t_tap": 305153,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 305173,
+   "t_tap": 305173,
+   "action": "left",
+   "src": "tap"
+  },
+  {
+   "t": 306153,
+   "t_tap": 306153,
+   "action": "left",
+   "src": "tap",
+   "nosnap": true
+  }
+ ],
+ "excluded": true,
+ "duration_s": 34.3,
+ "dist_m": 24.8,
+ "steps": 37.57,
+ "calib_motion_dps": 1.2274030585615263
+}

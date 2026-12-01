@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Recorded sessions and trained models.
+# Remove these lines if you want to commit your data/model
+# (5 min of recording is roughly 0.5 MB of CSV).
+data/
+*.npz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# simulator output
+sim_data/
+sim_models/
